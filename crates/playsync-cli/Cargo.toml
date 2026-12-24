@@ -45,7 +45,7 @@ priority = "optional"
 # explicitamente em vez de confiar no auto-detect.
 depends = "libc6"
 extended-description = """\
-PlaySync observa a Steam em segundo plano (via systemd --user) e sincroniza \
+PlaySync observa a Steam e o Hydra em segundo plano (via systemd --user) e sincroniza \
 automaticamente os saves de jogos nativos e via Proton para a nuvem (Google \
 Drive, Box) assim que o jogo fecha, sem watcher continuo nas pastas de save."""
 assets = [

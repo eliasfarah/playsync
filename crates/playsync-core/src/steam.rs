@@ -7,6 +7,9 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use steamlocate::{App, Library, SteamDir};
 
+// Compatibilidade com consumidores anteriores da biblioteca.
+pub use crate::discover_games;
+
 /// Um jogo instalado, com os provaveis diretorios de save ja resolvidos.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct GameSave {
@@ -26,19 +29,9 @@ pub struct GameSave {
     pub restore_fallback_paths: Vec<PathBuf>,
 }
 
-/// Varre todas as bibliotecas Steam da maquina e retorna os jogos instalados
-/// junto com os caminhos de save que conseguimos inferir. Tambem inclui
-/// qualquer `extra_save_paths` configurado pelo usuario (`config.toml`) pra
-/// jogos que a deteccao automatica nao acha sozinha.
-pub fn discover_games() -> Result<Vec<GameSave>> {
+pub(crate) fn discover_steam_games() -> Result<Vec<GameSave>> {
     let steam_dir = SteamDir::locate().context("Steam nao encontrada nesta maquina")?;
     let mut games = Vec::new();
-
-    // Falha em carregar a config nao deve impedir a deteccao normal — so
-    // significa que nenhum caminho extra e aplicado.
-    let extra_save_paths = crate::config::Config::load_or_default()
-        .map(|c| c.extra_save_paths)
-        .unwrap_or_default();
 
     // Indice do manifest da Ludusavi (locais de save conhecidos por AppID) —
     // so le o cache local em disco, sem rede (ver `manifest::refresh_cache`).
@@ -77,7 +70,7 @@ pub fn discover_games() -> Result<Vec<GameSave>> {
             // So cai pra heuristica quando o manifest simplesmente nao tem
             // nenhuma entrada de `files` pro jogo (nada documentado ainda).
             let manifest_entry = manifest_index.get(&app.app_id).filter(|e| !e.files.is_empty());
-            let mut save_paths = match manifest_entry {
+            let save_paths = match manifest_entry {
                 Some(entry) => {
                     crate::manifest::resolve_save_paths(entry, app.app_id, library.path(), steam_dir.path(), &install_dir)
                 }
@@ -105,14 +98,6 @@ pub fn discover_games() -> Result<Vec<GameSave>> {
             } else {
                 Vec::new()
             };
-
-            if let Some(extra) = extra_save_paths.get(&app.app_id.to_string()) {
-                for path in extra {
-                    if path.is_dir() && !save_paths.contains(path) {
-                        save_paths.push(path.clone());
-                    }
-                }
-            }
 
             games.push(GameSave {
                 app_id: app.app_id,

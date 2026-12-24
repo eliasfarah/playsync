@@ -13,7 +13,7 @@ use playsync_core::config::Config;
 use playsync_core::db::HistoryDb;
 use playsync_core::ipc::{BackupEntry, CloudProvider, GameStatus, SyncStatus};
 use playsync_core::naming;
-use playsync_core::steam::{self, GameSave};
+use playsync_core::steam::GameSave;
 use playsync_core::versions;
 use tokio::sync::Mutex;
 
@@ -74,10 +74,10 @@ impl SyncEngine {
     /// jogo, disparado pelo fechamento dele — `None` pra sync manual
     /// (`playsync sync`/TUI) ou "sincronizar tudo".
     pub async fn sync_now(&self, app_id: Option<u32>, session_duration_secs: Option<i64>) {
-        let games = match steam::discover_games() {
+        let games = match playsync_core::discover_games() {
             Ok(games) => games,
             Err(err) => {
-                tracing::error!(%err, "falha ao listar jogos da Steam");
+                tracing::error!(%err, "falha ao listar jogos");
                 return;
             }
         };
@@ -259,10 +259,10 @@ impl SyncEngine {
             return;
         }
 
-        let games = match steam::discover_games() {
+        let games = match playsync_core::discover_games() {
             Ok(games) => games,
             Err(err) => {
-                tracing::warn!(%err, "auto-restore: falha ao listar jogos da Steam");
+                tracing::warn!(%err, "auto-restore: falha ao listar jogos");
                 return;
             }
         };
@@ -349,7 +349,7 @@ impl SyncEngine {
     }
 
     pub async fn status_snapshot(&self) -> Vec<GameStatus> {
-        let games = steam::discover_games().unwrap_or_default();
+        let games = playsync_core::discover_games().unwrap_or_default();
         let ignored = self.config.lock().await.ignored_app_ids.clone();
         let status = self.status.lock().await;
         games

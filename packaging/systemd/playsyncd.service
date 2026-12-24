@@ -1,5 +1,5 @@
 [Unit]
-Description=PlaySync daemon — sincroniza saves de jogos Steam com a nuvem
+Description=PlaySync daemon — sincroniza saves de jogos Steam e Hydra com a nuvem
 Documentation=https://github.com/eliasfarah/playsync
 
 [Service]

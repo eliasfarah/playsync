@@ -363,7 +363,7 @@ pub async fn run() -> Result<()> {
 }
 
 fn discover_saves() -> Vec<GameSave> {
-    playsync_core::steam::discover_games().unwrap_or_default()
+    playsync_core::discover_games().unwrap_or_default()
 }
 
 async fn fetch_status() -> Result<Vec<GameStatus>> {
@@ -592,7 +592,7 @@ fn draw(frame: &mut Frame, games: &[GameStatus], selected: usize, mode: &Mode) {
         Mode::ActionMenu { app_id, cursor } => {
             let title = game_title(games, *app_id);
             let items: Vec<ListItem> = ACTIONS.iter().map(|(_, key)| ListItem::new(t!(*key).to_string())).collect();
-            draw_menu_popup(frame, &t!("tui.action_menu_title", title = title).to_string(), items, *cursor);
+            draw_menu_popup(frame, t!("tui.action_menu_title", title = title).as_ref(), items, *cursor);
         }
         Mode::PathChoice { app_id, paths, cursor, .. } => {
             let title = game_title(games, *app_id);
@@ -601,7 +601,7 @@ fn draw(frame: &mut Frame, games: &[GameStatus], selected: usize, mode: &Mode) {
                 .enumerate()
                 .map(|(i, p)| ListItem::new(format!("{i}: {}", p.display())))
                 .collect();
-            draw_menu_popup(frame, &t!("tui.path_choice_title", title = title).to_string(), items, *cursor);
+            draw_menu_popup(frame, t!("tui.path_choice_title", title = title).as_ref(), items, *cursor);
         }
         Mode::VersionChoice { app_id, versions, cursor, used_fallback, .. } => {
             let title = game_title(games, *app_id);
@@ -615,7 +615,7 @@ fn draw(frame: &mut Frame, games: &[GameStatus], selected: usize, mode: &Mode) {
             let warning = if *used_fallback { t!("tui.version_choice_warning").to_string() } else { String::new() };
             draw_menu_popup(
                 frame,
-                &t!("tui.version_choice_title", title = title, warning = warning).to_string(),
+                t!("tui.version_choice_title", title = title, warning = warning).as_ref(),
                 items,
                 *cursor,
             );
@@ -638,7 +638,7 @@ fn draw(frame: &mut Frame, games: &[GameStatus], selected: usize, mode: &Mode) {
             // linha sem avisar, foi exatamente o bug que o usuario achou.
             draw_message_popup(
                 frame,
-                &t!("tui.confirm_title").to_string(),
+                t!("tui.confirm_title").as_ref(),
                 &t!(
                     "tui.confirm_body",
                     title = title,
@@ -652,7 +652,7 @@ fn draw(frame: &mut Frame, games: &[GameStatus], selected: usize, mode: &Mode) {
         Mode::Info(message) => {
             draw_message_popup(
                 frame,
-                &t!("tui.info_title").to_string(),
+                t!("tui.info_title").as_ref(),
                 &format!("{message}{}", t!("tui.info_body_suffix")),
                 30,
             );
@@ -663,7 +663,7 @@ fn draw(frame: &mut Frame, games: &[GameStatus], selected: usize, mode: &Mode) {
                 .iter()
                 .map(|p| ListItem::new(provider_slug(*p)))
                 .collect();
-            draw_menu_popup(frame, &t!("tui.credentials.provider_choice_title").to_string(), items, *cursor);
+            draw_menu_popup(frame, t!("tui.credentials.provider_choice_title").as_ref(), items, *cursor);
         }
         Mode::CredentialsInput { provider, field, client_id, client_secret } => {
             draw_credentials_input(frame, *provider, *field, client_id, client_secret);
@@ -683,7 +683,7 @@ fn draw_credentials_input(frame: &mut Frame, provider: CloudProvider, field: Cre
         client_secret = masked_secret
     );
     let title = t!("tui.credentials.input_title", provider = provider_slug(provider));
-    draw_message_popup(frame, &title.to_string(), &body, 35);
+    draw_message_popup(frame, title.as_ref(), &body, 35);
 }
 
 fn draw_settings(frame: &mut Frame, cursor: usize) {

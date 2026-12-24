@@ -239,7 +239,7 @@ fn allowed_environments(when: &[WhenClause]) -> (bool, bool) {
         let store_ok = clause
             .store
             .as_deref()
-            .map_or(true, |s| s.eq_ignore_ascii_case("steam"));
+            .is_none_or(|s| s.eq_ignore_ascii_case("steam"));
         if !store_ok {
             continue;
         }
@@ -364,7 +364,29 @@ fn resolve_save_paths_with(
         .join("steamapps/compatdata")
         .join(app_id.to_string())
         .join("pfx/drive_c/users/steamuser");
-    let has_proton_prefix = prefix_user_dir.is_dir();
+    resolve_templates(entry, app_id, Some(steam_root), Some(&prefix_user_dir), install_dir, resolve)
+}
+
+pub(crate) fn resolve_hydra(
+    entry: &ManifestEntry,
+    app_id: u32,
+    user: Option<&Path>,
+    install_dir: &Path,
+    restore: bool,
+) -> Vec<PathBuf> {
+    let resolve = if restore { glob_matches_for_restore } else { glob_matches };
+    resolve_templates(entry, app_id, None, user, install_dir, resolve)
+}
+
+fn resolve_templates(
+    entry: &ManifestEntry,
+    app_id: u32,
+    steam: Option<&Path>,
+    user: Option<&Path>,
+    install_dir: &Path,
+    resolve: impl Fn(&str) -> Vec<PathBuf>,
+) -> Vec<PathBuf> {
+    let steam_root = steam.unwrap_or(Path::new(""));
 
     let mut results = Vec::new();
     for (template, file_entry) in &entry.files {
@@ -373,14 +395,18 @@ fn resolve_save_paths_with(
         }
         let (windows_ok, linux_ok) = allowed_environments(&file_entry.when);
 
-        if windows_ok && has_proton_prefix {
+        // O Hydra nao tem o userdata da Steam. Nunca restaure um save nele.
+        if steam.is_none() && template.contains("<root>") {
+            continue;
+        }
+        if let Some(prefix_user_dir) = user.filter(|p| windows_ok && p.is_dir()) {
             if let Some(pattern) =
-                substitute_proton(template, &prefix_user_dir, steam_root, install_dir, app_id)
+                substitute_proton(template, prefix_user_dir, steam_root, install_dir, app_id)
             {
                 results.extend(resolve(&pattern));
             }
         }
-        if linux_ok {
+        if linux_ok && (steam.is_some() || user.is_none()) {
             if let Some(pattern) = substitute_linux(template, steam_root, install_dir, app_id) {
                 results.extend(resolve(&pattern));
             }

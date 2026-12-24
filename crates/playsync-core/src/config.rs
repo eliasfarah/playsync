@@ -10,6 +10,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Config {
+    /// HOME visto pelo Hydra, quando isolado em outro diretorio.
+    pub hydra_home: Option<PathBuf>,
     /// Provedor de nuvem ativo, definido via `playsync cloud connect <provider>`.
     pub cloud_provider: Option<String>,
     /// AppIDs que o usuario optou por nao sincronizar, mesmo com save detectado.
@@ -54,6 +56,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
+            hydra_home: None,
             cloud_provider: None,
             ignored_app_ids: Vec::new(),
             sync_debounce_secs: 5,

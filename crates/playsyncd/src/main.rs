@@ -4,23 +4,19 @@ mod watcher;
 
 use std::sync::Arc;
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use playsync_core::config::Config;
 use playsync_core::db::HistoryDb;
-use steamlocate::SteamDir;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::EnvFilter;
 
 use crate::sync::SyncEngine;
-use crate::watcher::{GameEvent, SteamProcessWatcher};
+use crate::watcher::{GameEvent, ProcessWatcher};
 
 #[tokio::main]
 async fn main() -> Result<()> {
     init_logging();
-
-    let steam_dir = SteamDir::locate().context("Steam nao encontrada nesta maquina")?;
-    tracing::info!(steam_root = %steam_dir.path().display(), "Steam encontrada");
 
     let config = Config::load_or_default()?;
     let history = Arc::new(HistoryDb::open_default()?);
@@ -47,7 +43,7 @@ async fn main() -> Result<()> {
         }
     });
 
-    let mut watcher = SteamProcessWatcher::new();
+    let mut watcher = ProcessWatcher::new();
 
     loop {
         tokio::select! {

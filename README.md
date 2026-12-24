@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/eliasfarah/playsync)](https://github.com/eliasfarah/playsync/releases/latest)
 [![Rust](https://img.shields.io/badge/rust-2021-orange.svg)](https://www.rust-lang.org)
 
-Automatic cloud backup for Steam game saves, on Linux — fully in the
+Automatic cloud backup for Steam and Hydra Launcher game saves, on Linux — fully in the
 background. **[Português abaixo ⬇](#playsync-pt-br)**
 
 ---
@@ -44,7 +44,7 @@ filesystem watcher, no manual steps once it's set up.
 - Simple CLI (`playsync status` / `sync` / `history` / `cloud connect`).
 - Backup history kept in sqlite.
 
-> **Status:** early (`v0.1.0`), built and used daily on a single real
+> **Status:** early (`v0.6.0`), built and used daily on a single real
 > machine. Should work on any modern Linux + systemd setup, but hasn't been
 > tested across distros yet — issues/PRs welcome.
 
@@ -56,11 +56,29 @@ A Rust workspace with three crates:
 |---|---|
 | `playsyncd` | Daemon (`systemd --user`) — detects the game starting/stopping and triggers the backup |
 | `playsync` | CLI/TUI — talks to the daemon over a Unix socket (`$XDG_RUNTIME_DIR/playsync.sock`) |
-| `playsync-core` | Shared library: Steam detection, sqlite history, IPC protocol, cloud backends |
+| `playsync-core` | Shared library: Steam and Hydra detection, sqlite history, IPC protocol, cloud backends |
 
 The start/stop trigger works by polling `/proc/*/environ` looking for
 `SteamAppId`/`SteamGameId` — the same signal MangoHud/gamescope rely on — so
 it doesn't depend on any Steam configuration file.
+
+### Hydra Launcher on Linux
+
+PlaySync reads a temporary copy of the Hydra library in
+`$XDG_CONFIG_HOME/hydralauncher-native` (or `hydralauncher` for older versions).
+It recognizes games with a Steam catalog ID and an installed executable.
+Steam itself is optional. PlaySync checks the executable and Wine prefix every
+three seconds and starts the usual backup after the game closes.
+
+Hydra games have a separate ID and a `[Hydra]` suffix. Use the ID from
+`playsync status` for sync, restore and `extra_save_paths`. If Hydra runs
+with a separate home directory, set this **above any table** in
+`~/.config/playsync/config.toml` and restart the service with
+`systemctl --user restart playsyncd`.
+
+```toml
+hydra_home = "/mnt/games/hydra-launcher/home"
+```
 
 ### Installation
 
@@ -195,7 +213,7 @@ Everything is also available non-interactively:
 ```bash
 playsync status              # table: game, last backup, sync status
 playsync sync                # force-sync all eligible games now
-playsync sync --app-id ID    # force-sync a single game (Steam AppID)
+playsync sync --app-id ID    # force-sync a single game (ID from playsync status)
 playsync history             # recent backup history (success/failure, destination)
 playsync history --limit N   # history with a custom limit (default: 20)
 playsync cloud setup <google-drive|box>        # save the OAuth Client ID/Secret (prompts interactively)
@@ -306,7 +324,7 @@ MIT — see [LICENSE](LICENSE).
 
 **[⬆ English version above](#playsync)**
 
-Backup automático de saves de jogos Steam para a nuvem, no Linux — 100% em
+Backup automático de saves de jogos da Steam e do Hydra Launcher para a nuvem, no Linux — 100% em
 segundo plano. Um daemon (`systemd --user`) detecta quando um jogo abre e
 fecha, e sincroniza os saves (nativos ou via Proton) assim que ele fecha, sem
 precisar de watcher contínuo nas pastas de save.
@@ -342,7 +360,7 @@ precisar de watcher contínuo nas pastas de save.
 - CLI simples (`playsync status` / `sync` / `history` / `cloud connect`).
 - Histórico de backups em sqlite.
 
-> **Status:** projeto recente (`v0.1.0`), feito e usado no dia a dia numa
+> **Status:** projeto recente (`v0.6.0`), feito e usado no dia a dia numa
 > máquina real. Deve funcionar em qualquer Linux moderno com systemd, mas
 > ainda não foi testado em outras distros — issues/PRs são bem-vindos.
 
@@ -354,11 +372,29 @@ Workspace Rust com três crates:
 |---|---|
 | `playsyncd` | Daemon (`systemd --user`) — detecta jogo abrindo/fechando e dispara o backup |
 | `playsync` | CLI/TUI — fala com o daemon por Unix socket (`$XDG_RUNTIME_DIR/playsync.sock`) |
-| `playsync-core` | Lib compartilhada: detecção Steam, histórico sqlite, protocolo IPC, backends de nuvem |
+| `playsync-core` | Lib compartilhada: detecção da Steam e do Hydra, histórico sqlite, protocolo IPC, backends de nuvem |
 
 O gatilho de abrir/fechar jogo funciona por polling em `/proc/*/environ`
 procurando `SteamAppId`/`SteamGameId` (o mesmo sinal que MangoHud/gamescope
 usam) — não depende de nenhum arquivo de configuração da Steam.
+
+### Hydra Launcher no Linux
+
+O PlaySync lê uma cópia temporária da biblioteca do Hydra em
+`$XDG_CONFIG_HOME/hydralauncher-native` ou, em versões antigas, `hydralauncher`.
+Ele reconhece jogos com ID do catálogo Steam e executável instalado. A Steam
+é opcional. A cada três segundos, o serviço verifica o executável e o prefixo
+Wine. Quando o jogo fecha, o backup segue o mesmo fluxo da Steam.
+
+Os jogos do Hydra têm ID próprio e o sufixo `[Hydra]`. Use o ID de
+`playsync status` para sincronizar, restaurar ou configurar `extra_save_paths`.
+Se o Hydra usa uma pasta pessoal isolada, adicione o caminho **antes das
+tabelas** em `~/.config/playsync/config.toml` e execute
+`systemctl --user restart playsyncd`.
+
+```toml
+hydra_home = "/mnt/games/hydra-launcher/home"
+```
 
 ### Instalação
 
@@ -492,7 +528,7 @@ Tudo tambem esta disponivel sem interatividade:
 ```bash
 playsync status              # tabela: jogo, ultimo backup, status de sync
 playsync sync                # forca sync de todos os jogos elegiveis agora
-playsync sync --app-id ID    # forca sync so de um jogo (AppID da Steam)
+playsync sync --app-id ID    # forca sync so de um jogo (ID do playsync status)
 playsync history             # historico recente de backups (sucesso/falha, destino)
 playsync history --limit N   # historico com um limite customizado (padrao: 20)
 playsync cloud setup <google-drive|box>        # salva o Client ID/Secret OAuth (pergunta interativamente)

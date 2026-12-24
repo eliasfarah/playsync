@@ -11,7 +11,7 @@ use rust_i18n::t;
 rust_i18n::i18n!("locales", fallback = "en");
 
 #[derive(Parser)]
-#[command(name = "playsync", version, about = "Automatic Steam save backup to the cloud")]
+#[command(name = "playsync", version, about = "Automatic Steam and Hydra save backup to the cloud")]
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
@@ -149,8 +149,8 @@ async fn print_status() -> Result<()> {
     };
 
     println!(
-        "{:<40} {:<20} {:<10} {}",
-        t!("cli.status.header_game"),
+        "{:<10} {:<40} {:<20} {:<10} {}",
+        "AppID", t!("cli.status.header_game"),
         t!("cli.status.header_last_backup"),
         t!("cli.status.header_size"),
         t!("cli.status.header_status"),
@@ -174,7 +174,7 @@ async fn print_status() -> Result<()> {
             .save_size_bytes
             .map(playsync_core::archive::format_size_bytes)
             .unwrap_or_else(|| t!("cli.status.none").to_string());
-        println!("{:<40} {:<20} {:<10} {}", game.name, last_backup, size, status);
+        println!("{:<10} {:<40} {:<20} {:<10} {}", game.app_id, game.name, last_backup, size, status);
     }
     Ok(())
 }
@@ -364,7 +364,7 @@ async fn restore(
 ) -> Result<()> {
     let source = actions::parse_source(source)?;
 
-    let games = playsync_core::steam::discover_games().with_context(|| t!("cli.restore.steam_discovery_failed").to_string())?;
+    let games = playsync_core::discover_games()?;
     let game = games
         .into_iter()
         .find(|g| g.app_id == app_id)

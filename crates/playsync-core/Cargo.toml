@@ -3,7 +3,7 @@ name = "playsync-core"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Deteccao da Steam, protocolo IPC, historico (sqlite) e backends de nuvem para o PlaySync"
+description = "Deteccao da Steam e do Hydra, protocolo IPC, historico (sqlite) e backends de nuvem para o PlaySync"
 
 [dependencies]
 serde = { workspace = true }
@@ -43,5 +43,5 @@ tiny_http = "0.12"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 walkdir = "2"
 
-[dev-dependencies]
+rusty-leveldb = "4"
 tempfile = "3"
